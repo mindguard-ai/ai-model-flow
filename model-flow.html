@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>MindGuard AI · Model Flow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --red:#E63946; --yellow:#FFD60A; --blue:#0353A4; --ink:#0A0A0A;
+    --ivory:#F4F1EA; --white:#fff; --green:#2A9D8F; --muted:#8b8680;
+    --edge:#cfc8bb;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Inter',sans-serif;
+    background:var(--ivory);
+    color:var(--ink);
+    min-height:100vh;
+    padding:32px 24px 80px;
+    overflow-x:hidden;
+  }
+  .wrap{max-width:1400px;margin:0 auto}
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding-bottom:24px;border-bottom:3px solid var(--ink);margin-bottom:32px;
+    flex-wrap:wrap;gap:16px;
+  }
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand-mark{width:32px;height:32px;background:var(--red);border:3px solid var(--ink)}
+  .brand h1{font-family:'Archivo Black';font-size:22px;letter-spacing:1px}
+  .brand small{font-family:'JetBrains Mono';font-size:11px;color:var(--muted);letter-spacing:2px;display:block;margin-top:2px}
+  .controls{display:flex;gap:8px;align-items:center}
+  .btn{
+    font-family:'JetBrains Mono';font-size:12px;font-weight:700;
+    padding:10px 16px;border:3px solid var(--ink);background:var(--yellow);
+    color:var(--ink);cursor:pointer;letter-spacing:2px;
+    transition:transform .1s ease, background .15s ease;
+  }
+  .btn:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--ink)}
+  .btn:active{transform:translate(0,0);box-shadow:none}
+  .btn.secondary{background:var(--white)}
+  .btn.dark{background:var(--ink);color:var(--yellow)}
+
+  .stage-label{font-family:'JetBrains Mono';font-size:11px;letter-spacing:4px;color:var(--muted);margin-bottom:10px;font-weight:700}
+
+  /* -------- FLOW LAYOUT -------- */
+  .flow{display:grid;grid-template-columns:1fr 260px 1fr;gap:36px;align-items:start;position:relative}
+  .col{position:relative}
+
+  /* input pills */
+  .input-list{display:flex;flex-direction:column;gap:10px}
+  .pill{
+    display:grid;grid-template-columns:110px 1fr 60px;gap:12px;align-items:center;
+    padding:12px 14px;background:var(--white);border:2px solid var(--ink);
+    font-family:'JetBrains Mono';font-size:12px;transition:all .3s ease;
+    position:relative;
+  }
+  .pill .k{font-weight:700;color:var(--ink)}
+  .pill .v{font-family:'Archivo Black';font-size:18px;color:var(--red)}
+  .pill .u{font-size:10px;color:var(--muted);text-align:right}
+  .pill.hot{background:var(--red);color:var(--white);border-color:var(--ink);transform:translate(-3px,-3px);box-shadow:6px 6px 0 var(--ink)}
+  .pill.hot .k, .pill.hot .u{color:var(--white)}
+  .pill.hot .v{color:var(--yellow)}
+
+  /* central spine */
+  .spine{display:flex;flex-direction:column;align-items:center;gap:0;padding-top:8px}
+  .node{
+    width:100%;padding:16px 14px;background:var(--white);border:3px solid var(--ink);
+    text-align:center;position:relative;transition:all .35s cubic-bezier(.2,.9,.3,1.4);
+  }
+  .node .tag{font-family:'JetBrains Mono';font-size:10px;letter-spacing:3px;color:var(--muted);font-weight:700}
+  .node .title{font-family:'Archivo Black';font-size:15px;margin-top:6px}
+  .node .sub{font-family:'JetBrains Mono';font-size:11px;color:var(--muted);margin-top:4px;line-height:1.4}
+  .node.hot{transform:translateY(-6px) scale(1.03);background:var(--yellow);box-shadow:8px 8px 0 var(--ink);z-index:2}
+  .node.model.hot{background:var(--red);color:var(--white)}
+  .node.model.hot .tag,.node.model.hot .sub{color:var(--yellow)}
+  .node.output.hot{background:var(--blue);color:var(--white)}
+  .node.output.hot .tag,.node.output.hot .sub{color:var(--yellow)}
+
+  .arrow{width:2px;height:38px;background:var(--edge);position:relative;margin:0 auto;transition:background .3s}
+  .arrow::after{
+    content:"";position:absolute;bottom:-2px;left:50%;transform:translateX(-50%);
+    border-left:6px solid transparent;border-right:6px solid transparent;border-top:9px solid var(--edge);
+    transition:border-top-color .3s;
+  }
+  .arrow.hot{background:var(--red)}
+  .arrow.hot::after{border-top-color:var(--red)}
+
+  /* right column outputs */
+  .out-list{display:flex;flex-direction:column;gap:14px}
+  .out-card{
+    padding:16px;background:var(--white);border:3px solid var(--ink);
+    transition:all .35s ease;position:relative;
+  }
+  .out-card .otag{font-family:'JetBrains Mono';font-size:10px;color:var(--muted);letter-spacing:3px;font-weight:700}
+  .out-card .oval{font-family:'Archivo Black';font-size:38px;color:var(--ink);margin-top:4px;line-height:1}
+  .out-card .osub{font-family:'JetBrains Mono';font-size:11px;color:var(--muted);margin-top:6px}
+  .out-card.hot{background:var(--ink);color:var(--white);transform:translate(-4px,-4px);box-shadow:8px 8px 0 var(--red)}
+  .out-card.hot .otag,.out-card.hot .osub{color:var(--yellow)}
+  .out-card.hot .oval{color:var(--yellow)}
+
+  /* risk-pill in output */
+  .risk-pill{display:inline-block;padding:6px 12px;border:2px solid var(--ink);font-family:'Archivo Black';font-size:14px;margin-top:8px}
+  .risk-pill.low{background:var(--green);color:var(--white)}
+  .risk-pill.med{background:var(--yellow);color:var(--ink)}
+  .risk-pill.high{background:var(--red);color:var(--white)}
+
+  /* contribution mini-bars */
+  .bars{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  .bar{display:grid;grid-template-columns:1fr 60px;gap:8px;align-items:center;font-family:'JetBrains Mono';font-size:10px}
+  .bar .lab{color:var(--white);font-weight:700}
+  .bar .val{color:var(--yellow);text-align:right}
+  .bar .track{grid-column:1/-1;height:6px;background:rgba(255,255,255,.15);position:relative}
+  .bar .fill{height:100%;background:var(--red);width:0;transition:width .8s ease}
+  .out-card:not(.hot) .bar .lab,.out-card:not(.hot) .bar .val{color:var(--ink)}
+  .out-card:not(.hot) .bar .track{background:#eee}
+
+  /* 7 day plan grid */
+  .plan-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
+  .plan-day{padding:6px 3px;background:rgba(255,255,255,.1);text-align:center;font-family:'JetBrains Mono';font-size:9px;font-weight:700}
+  .out-card:not(.hot) .plan-day{background:#f4f1ea;color:var(--ink)}
+
+  /* legend / narration */
+  .narration{
+    margin-top:40px;padding:24px;border:3px solid var(--ink);background:var(--ink);color:var(--white);
+    display:grid;grid-template-columns:200px 1fr;gap:24px;align-items:center;
+  }
+  .narration .step-num{font-family:'Archivo Black';font-size:80px;color:var(--yellow);line-height:1}
+  .narration .step-text{font-family:'Inter';font-size:16px;line-height:1.55}
+  .narration .step-caption{font-family:'JetBrains Mono';font-size:11px;color:var(--yellow);letter-spacing:3px;font-weight:700;margin-bottom:8px}
+
+  /* progress dots */
+  .dots{display:flex;gap:6px;margin-top:16px}
+  .dot{width:10px;height:10px;border:2px solid var(--ink);background:transparent}
+  .dot.done{background:var(--red)}
+  .dot.active{background:var(--yellow);animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}
+
+  /* headline */
+  .title-row{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:24px;flex-wrap:wrap;gap:12px}
+  .title-row h2{font-family:'Archivo Black';font-size:32px;letter-spacing:-1px}
+  .title-row .eyebrow{font-family:'JetBrains Mono';font-size:11px;letter-spacing:4px;color:var(--muted);font-weight:700}
+
+  /* math badges under model */
+  .math{margin-top:8px;padding:8px;background:var(--ink);color:var(--yellow);font-family:'JetBrains Mono';font-size:12px;text-align:center;border:2px solid var(--ink)}
+
+  @media(max-width:960px){
+    .flow{grid-template-columns:1fr;gap:20px}
+    .narration{grid-template-columns:1fr}
+    .narration .step-num{font-size:56px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="brand-mark"></div>
+      <div>
+        <h1>MINDGUARD AI · MODEL FLOW</h1>
+        <small>SUPERVISED · LOGISTIC REGRESSION · IN-BROWSER</small>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn" id="play">▶ PLAY FLOW</button>
+      <button class="btn secondary" id="step">▸ STEP</button>
+      <button class="btn dark" id="reset">↺ RESET</button>
+    </div>
+  </header>
+
+  <div class="title-row">
+    <div>
+      <div class="eyebrow">HOW ONE ASSESSMENT BECOMES ONE SCORE</div>
+      <h2>7 INPUTS → SIGMOID → RISK + PLAN.</h2>
+    </div>
+    <div class="dots" id="dots"></div>
+  </div>
+
+  <div class="flow">
+
+    <!-- LEFT COLUMN — 7 INPUTS -->
+    <div class="col">
+      <div class="stage-label">STAGE 1 · INPUTS  (x)</div>
+      <div class="input-list" id="inputs">
+        <div class="pill" data-i="0"><span class="k">study_hours</span>       <span class="v">8</span>  <span class="u">hrs/day</span></div>
+        <div class="pill" data-i="1"><span class="k">sleep_hours</span>       <span class="v">5</span>  <span class="u">hrs/night</span></div>
+        <div class="pill" data-i="2"><span class="k">homework_load</span>     <span class="v">2</span>  <span class="u">HIGH</span></div>
+        <div class="pill" data-i="3"><span class="k">exams_week</span>        <span class="v">3</span>  <span class="u">count</span></div>
+        <div class="pill" data-i="4"><span class="k">screen_time</span>       <span class="v">7</span>  <span class="u">hrs/day</span></div>
+        <div class="pill" data-i="5"><span class="k">physical_activity</span> <span class="v">10</span> <span class="u">min/day</span></div>
+        <div class="pill" data-i="6"><span class="k">self_stress</span>       <span class="v">8</span>  <span class="u">0–10</span></div>
+      </div>
+    </div>
+
+    <!-- CENTER COLUMN — MODEL SPINE -->
+    <div class="col">
+      <div class="stage-label" style="text-align:center">STAGE 2 · MODEL</div>
+      <div class="spine">
+
+        <div class="node" id="n-standardize">
+          <div class="tag">STANDARDISE</div>
+          <div class="title">Z-SCORE</div>
+          <div class="sub">z<sub>j</sub> = (x<sub>j</sub> − μ<sub>j</sub>) / σ<sub>j</sub></div>
+        </div>
+        <div class="arrow" id="a-1"></div>
+
+        <div class="node" id="n-linear">
+          <div class="tag">LINEAR</div>
+          <div class="title">w · z + b</div>
+          <div class="sub">7 weights + bias</div>
+        </div>
+        <div class="arrow" id="a-2"></div>
+
+        <div class="node model" id="n-sigmoid">
+          <div class="tag">ACTIVATION</div>
+          <div class="title">SIGMOID σ(z)</div>
+          <div class="sub">P(burnout | x) ∈ [0, 1]</div>
+          <div class="math">σ(z) = 1 / (1 + e<sup>−z</sup>)</div>
+        </div>
+        <div class="arrow" id="a-3"></div>
+
+        <div class="node" id="n-post">
+          <div class="tag">POST-PROCESS</div>
+          <div class="title">SCORE + RISK</div>
+          <div class="sub">score = round(P × 100)<br>risk = threshold(score)</div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN — OUTPUTS -->
+    <div class="col">
+      <div class="stage-label">STAGE 3 · OUTPUTS  (y)</div>
+      <div class="out-list" id="outputs">
+
+        <div class="out-card" id="o-score">
+          <div class="otag">STRESS SCORE</div>
+          <div class="oval" id="score-val">0</div>
+          <div class="osub">0 – 100 · higher = more burnout</div>
+        </div>
+
+        <div class="out-card" id="o-risk">
+          <div class="otag">RISK CLASS</div>
+          <div class="oval" style="font-size:22px" id="risk-line">—</div>
+          <div id="risk-pill-slot"></div>
+        </div>
+
+        <div class="out-card" id="o-contrib">
+          <div class="otag">EXPLAIN (top w·z)</div>
+          <div class="bars">
+            <div class="bar"><span class="lab">SLEEP DEFICIT</span><span class="val">+1.42</span><div class="track"><div class="fill" style="background:var(--red)" data-w="94"></div></div></div>
+            <div class="bar"><span class="lab">SCREEN TIME</span><span class="val">+1.18</span><div class="track"><div class="fill" style="background:var(--red)" data-w="78"></div></div></div>
+            <div class="bar"><span class="lab">EXAM PRESSURE</span><span class="val">+0.95</span><div class="track"><div class="fill" style="background:var(--red)" data-w="62"></div></div></div>
+            <div class="bar"><span class="lab">ACTIVITY</span><span class="val">−0.78</span><div class="track"><div class="fill" style="background:var(--green)" data-w="52"></div></div></div>
+          </div>
+        </div>
+
+        <div class="out-card" id="o-plan">
+          <div class="otag">7-DAY RECOVERY PLAN</div>
+          <div class="plan-grid">
+            <div class="plan-day">MON<br>3h</div>
+            <div class="plan-day">TUE<br>3h</div>
+            <div class="plan-day">WED<br>2h</div>
+            <div class="plan-day">THU<br>3h</div>
+            <div class="plan-day">FRI<br>3h</div>
+            <div class="plan-day">SAT<br>2h</div>
+            <div class="plan-day">SUN<br>REST</div>
+          </div>
+          <div class="osub" style="margin-top:8px">Study budget shrinks for HIGH risk · sleep target 8.5 h</div>
+        </div>
+
+        <div class="out-card" id="o-store">
+          <div class="otag">PERSIST</div>
+          <div class="oval" style="font-size:22px">→ localStorage</div>
+          <div class="osub">Entry pushed to <code>mg_history_v1</code> · powers dashboard trend</div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- NARRATION -->
+  <div class="narration" id="narration">
+    <div class="step-num" id="stepNum">0</div>
+    <div>
+      <div class="step-caption" id="stepCap">READY</div>
+      <div class="step-text" id="stepText">Click <b>PLAY FLOW</b> to watch a sample student assessment (study 8h, sleep 5h, high homework, 3 exams, screen 7h, activity 10min, self-stress 8/10) travel through the model and produce a HIGH-risk score of 90.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ------- Sample student (matches the input pills above) -------
+  const inputs   = document.querySelectorAll('#inputs .pill');
+  const nStd     = document.getElementById('n-standardize');
+  const nLin     = document.getElementById('n-linear');
+  const nSig     = document.getElementById('n-sigmoid');
+  const nPost    = document.getElementById('n-post');
+  const arrows   = [document.getElementById('a-1'), document.getElementById('a-2'), document.getElementById('a-3')];
+  const oScore   = document.getElementById('o-score');
+  const oRisk    = document.getElementById('o-risk');
+  const oContrib = document.getElementById('o-contrib');
+  const oPlan    = document.getElementById('o-plan');
+  const oStore   = document.getElementById('o-store');
+  const scoreVal = document.getElementById('score-val');
+  const riskLine = document.getElementById('risk-line');
+  const riskSlot = document.getElementById('risk-pill-slot');
+  const stepNum  = document.getElementById('stepNum');
+  const stepCap  = document.getElementById('stepCap');
+  const stepText = document.getElementById('stepText');
+  const dots     = document.getElementById('dots');
+
+  const FINAL_SCORE = 90;
+  const FINAL_RISK  = 'HIGH';
+
+  // Narration script per step
+  const steps = [
+    { cap:'STEP 01 · INPUTS COLLECTED',
+      txt:'The assessment form gathers 7 daily indicators from the student. These are the raw features x = [study, sleep, homework, exams, screen, activity, self_stress].',
+      act:()=> flashInputs() },
+    { cap:'STEP 02 · STANDARDISATION',
+      txt:'Each feature is transformed to a z-score using the μ (mean) and σ (std-dev) stored with the trained model, so no feature dominates purely because of its scale.',
+      act:()=> lightNode(nStd, arrows[0]) },
+    { cap:'STEP 03 · LINEAR COMBINATION',
+      txt:'The model computes a single number z = w·x + b — a weighted sum of the standardised features plus a learned bias. Positive w = risk driver, negative w = protective factor.',
+      act:()=> lightNode(nLin, arrows[1]) },
+    { cap:'STEP 04 · SIGMOID ACTIVATION',
+      txt:'σ(z) squashes that number into a probability between 0 and 1 — the estimated chance the student is in the HIGH-burnout class.',
+      act:()=> lightNode(nSig, arrows[2]) },
+    { cap:'STEP 05 · SCORE + RISK',
+      txt:'The probability is scaled to a 0–100 score. Score ≥ 70 → HIGH, 40–69 → MEDIUM, <40 → LOW.',
+      act:()=> { lightNode(nPost); countUp(FINAL_SCORE); lightOut(oScore); lightOut(oRisk); setRisk(FINAL_RISK); } },
+    { cap:'STEP 06 · EXPLAIN',
+      txt:'Because logistic regression is linear, we can show the exact per-feature contribution (w·z). Red bars pushed risk up (sleep deficit, screen time, exams). Green protected (activity).',
+      act:()=> { lightOut(oContrib); growBars(); } },
+    { cap:'STEP 07 · RECOVERY PLAN',
+      txt:'A 7-day plan is generated. For HIGH risk, the study budget shrinks to 18 h/week and Sunday is a full rest day. Sleep target rises to 8.5 h.',
+      act:()=> lightOut(oPlan) },
+    { cap:'STEP 08 · PERSIST',
+      txt:'The entry is written to browser localStorage under mg_history_v1 — powering the dashboard trend chart. No data ever leaves the device.',
+      act:()=> lightOut(oStore) },
+  ];
+
+  // Build progress dots
+  steps.forEach((_,i)=>{
+    const d = document.createElement('div');
+    d.className = 'dot';
+    dots.appendChild(d);
+  });
+  const dotEls = dots.querySelectorAll('.dot');
+
+  function clearHot(){
+    document.querySelectorAll('.hot').forEach(e => e.classList.remove('hot'));
+  }
+  function flashInputs(){
+    inputs.forEach((p,i)=> setTimeout(()=>p.classList.add('hot'), i*80));
+  }
+  function lightNode(node, arrow){
+    node.classList.add('hot');
+    if (arrow) arrow.classList.add('hot');
+  }
+  function lightOut(card){ card.classList.add('hot'); }
+  function countUp(target){
+    let v = 0;
+    const dur = 900, t0 = performance.now();
+    function tick(now){
+      const t = Math.min(1, (now - t0) / dur);
+      const eased = 1 - Math.pow(1 - t, 3);
+      scoreVal.textContent = Math.round(target * eased);
+      if (t < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+  function setRisk(r){
+    riskLine.textContent = r;
+    const cls = r === 'HIGH' ? 'high' : (r === 'MEDIUM' ? 'med' : 'low');
+    riskSlot.innerHTML = `<div class="risk-pill ${cls}">● ${r} RISK</div>`;
+  }
+  function growBars(){
+    document.querySelectorAll('#o-contrib .fill').forEach(el=>{
+      el.style.width = el.dataset.w + '%';
+    });
+  }
+
+  // Step engine
+  let idx = 0, playing = false, timer = null;
+  function reset(){
+    clearHot();
+    idx = 0;
+    scoreVal.textContent = '0';
+    riskLine.textContent = '—';
+    riskSlot.innerHTML = '';
+    document.querySelectorAll('#o-contrib .fill').forEach(el=> el.style.width = '0');
+    dotEls.forEach(d => d.classList.remove('done','active'));
+    stepNum.textContent = '0';
+    stepCap.textContent = 'READY';
+    stepText.textContent = 'Click PLAY FLOW to watch a sample student assessment (study 8h, sleep 5h, high homework, 3 exams, screen 7h, activity 10min, self-stress 8/10) travel through the model and produce a HIGH-risk score of 90.';
+    clearTimeout(timer); playing = false;
+    document.getElementById('play').textContent = '▶ PLAY FLOW';
+  }
+  function playStep(){
+    if (idx >= steps.length){ playing = false; document.getElementById('play').textContent = '↻ REPLAY'; return; }
+    const s = steps[idx];
+    stepNum.textContent = String(idx + 1).padStart(2,'0');
+    stepCap.textContent = s.cap;
+    stepText.textContent = s.txt;
+    dotEls.forEach((d,i)=>{
+      d.classList.remove('active');
+      if (i < idx) d.classList.add('done');
+      if (i === idx) d.classList.add('active');
+    });
+    s.act();
+    idx++;
+    if (playing) timer = setTimeout(playStep, 2200);
+  }
+  document.getElementById('play').addEventListener('click', ()=>{
+    if (idx >= steps.length) reset();
+    playing = true;
+    document.getElementById('play').textContent = '⏸ PLAYING…';
+    playStep();
+  });
+  document.getElementById('step').addEventListener('click', ()=>{
+    playing = false; clearTimeout(timer);
+    document.getElementById('play').textContent = '▶ PLAY FLOW';
+    if (idx >= steps.length) reset();
+    playStep();
+  });
+  document.getElementById('reset').addEventListener('click', reset);
+</script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v4513226cdae34746b4dedf0b4dfa099e1781791509496" integrity="sha512-ZE9pZaUXND66v380QUtch/5sE9tPFh2zg45pR2PB0CVkCtOREv2AJKkSidISWkysEuQ0EH8faUU5du78bx87UQ==" data-cf-beacon='{"version":"2024.11.0","token":"75124c326cb447fe934cde04713ae013","r":1,"server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
